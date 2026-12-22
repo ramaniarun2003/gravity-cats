@@ -1,4 +1,5 @@
-// Every number that affects difficulty or feel lives here.
+// Numbers shared by every level: physics, turn timing, placement and scoring.
+// What differs between levels is in config/difficulties.js.
 
 export const BOX_SIZE = 100; // world units; the canvas scales this to pixels
 export const TIME_STEP = 1 / 120;
@@ -26,13 +27,8 @@ export const PLACEMENT = {
 };
 
 export const SPAWN_CHANCES = [0.7, 0.25, 0.05]; // chance of tier 0, 1, 2
-export const PREVIEW_COUNT = 2; // how many coming cats the player can see
-export const START_UNDOS = 3;
 export const COMBO_CAP = 8; // the nth merge in one tip scores n times, up to this
 export const TOP_MERGE_POINTS = 5000;
-
-const SMALLEST_RADIUS = 6.2;
-const RADIUS_GROWTH = 1.2;
 
 export const CAT_NAMES = [
   'Bean', 'Biscuit', 'Ginger', 'Domino', 'Patches',
@@ -40,9 +36,7 @@ export const CAT_NAMES = [
 ];
 export const TOP_TIER = CAT_NAMES.length - 1;
 
-// Built by repeated multiplication: unlike **, it gives the same digits in every browser.
-export const CAT_RADII = [SMALLEST_RADIUS];
-for (let tier = 1; tier <= TOP_TIER; tier++) CAT_RADII.push(CAT_RADII[tier - 1] * RADIUS_GROWTH);
+export const HAIRBALL = -1; // the tier of a hairball, which is not a cat and never merges
 
 export const STARTING_CATS = [
   { tier: 0, x: 16, y: 40 },

@@ -1,5 +1,6 @@
-import { BOX_SIZE, CAT_RADII } from '../config.js';
-import { CatPainter, Mood } from './CatPainter.js';
+import { BOX_SIZE } from '../config.js';
+import { Mood } from './CatPainter.js';
+import { PiecePainter } from './PiecePainter.js';
 
 const MARGIN = 8; // world units around the box so ears can poke out; matches --margin in main.css
 const MAX_PIXEL_RATIO = 3;
@@ -28,7 +29,7 @@ export class Renderer {
     this.#canvas = canvas;
     this.#ctx = canvas.getContext('2d');
     this.#effects = effects;
-    this.#painter = new CatPainter(this.#ctx);
+    this.#painter = new PiecePainter(this.#ctx);
     this.#reducedMotion = reducedMotion;
   }
 
@@ -39,7 +40,7 @@ export class Renderer {
   }
 
   /**
-   * @param ghost {{tier, x, y, fits, placed} | null} the cat being aimed or waiting for the tip
+   * @param ghost {{piece, x, y, fits, placed} | null} the cat or hairball being aimed or waiting for the tip
    * @param gaps {{x, y}[]} free spots to point out after a tap that found no room
    */
   draw(box, time, ghost = null, gaps = []) {
@@ -51,15 +52,15 @@ export class Renderer {
       const look = this.#lookOf(cat, time, dt);
       const seenFor = time - look.since;
       const popIn = cat.merged ? Math.min(1, 0.3 + seenFor * 6) : 1;
-      this.#painter.draw({
-        tier: cat.tier, x: cat.x, y: cat.y, angle: look.angle,
+      this.#painter.draw(cat, {
+        x: cat.x, y: cat.y, angle: look.angle,
         radius: cat.radius * popIn,
         mood: moodOf(cat, time, seenFor),
       });
     }
     this.#forgetMissing(box);
     this.#gaps(gaps);
-    if (ghost) this.#ghost(ghost, time);
+    if (ghost) this.#ghost(ghost, box.radiusOf(ghost.piece.tier), time);
     this.#effects.draw(this.#ctx);
     this.#firstFrame = false;
   }
@@ -73,7 +74,7 @@ export class Renderer {
     }
     look.angle += cat.angle - look.lastAngle;
     look.lastAngle = cat.angle;
-    if (cat.speed < 25) look.angle = Math.atan2(Math.sin(look.angle), Math.cos(look.angle)) * Math.exp(-dt * 9);
+    if (cat.speed < 25 && !cat.isHairball) look.angle = Math.atan2(Math.sin(look.angle), Math.cos(look.angle)) * Math.exp(-dt * 9);
     return look;
   }
 
@@ -83,15 +84,14 @@ export class Renderer {
     for (const id of this.#looks.keys()) if (!ids.has(id)) this.#looks.delete(id);
   }
 
-  #ghost({ tier, x, y, fits, placed }, time) {
+  #ghost({ piece, x, y, fits, placed }, radius, time) {
     const ctx = this.#ctx;
     const style = placed ? GHOST.placed : fits ? GHOST.fits : GHOST.blocked;
-    const radius = CAT_RADII[tier];
     const pulse = this.#reducedMotion ? 0 : Math.sin(time * 6) * 0.5;
 
     ctx.save();
     ctx.globalAlpha = style.alpha;
-    this.#painter.draw({ tier, x, y, radius, mood: placed ? Mood.STARTLED : Mood.AWAKE });
+    this.#painter.draw(piece, { x, y, radius, mood: placed ? Mood.STARTLED : Mood.AWAKE });
     ctx.globalAlpha = 1;
     ctx.lineWidth = 1;
     ctx.strokeStyle = style.ring;

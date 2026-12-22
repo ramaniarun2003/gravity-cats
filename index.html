@@ -26,6 +26,7 @@
         <li><canvas aria-hidden="true"></canvas><b>Then</b> <span></span></li>
       </ol>
       <p class="status" id="status" role="status"></p>
+      <p class="notice" id="notice" role="status" hidden></p>
     </section>
 
     <!-- data-direction values match Direction.js -->
@@ -39,16 +40,25 @@
       <section class="game-over" id="game-over" hidden>
         <h2>The box is full</h2>
         <p id="result"></p>
+        <p class="unlocked" id="unlocked" hidden></p>
         <div class="actions">
           <button class="button button-primary" data-command="restart">Play again</button>
           <button class="button" id="copy" data-command="copyResult">Copy result</button>
         </div>
+      </section>
+      <section class="explainer" id="explainer" aria-live="polite" hidden>
+        <canvas aria-hidden="true"></canvas>
+        <h2></h2>
+        <p></p>
+        <button class="button button-primary" type="button">Got it</button>
       </section>
     </div>
 
     <div class="controls">
       <p>Tap a gap to place the next cat, then swipe or tap a flap to tip the box. Matching cats that touch become a bigger cat, and several merges in one tip multiply the score.</p>
       <p class="keys">Keyboard: arrows aim, Enter places, arrows tip. Shift for small steps, Escape to pick the cat back up, U to undo.</p>
+      <div class="levels" id="levels" role="group" aria-label="Level"></div>
+      <p class="level-summary" id="level-summary" role="status"></p>
       <button class="button" id="undo" data-command="undo">Undo (3)</button>
       <button class="button" id="sound" data-command="toggleSound" aria-pressed="true">Sound on</button>
       <button class="button" data-command="restart">New game</button>

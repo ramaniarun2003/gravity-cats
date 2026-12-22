@@ -7,7 +7,7 @@ export class SoundManager {
   }
 
   /** Browsers only allow sound after a tap or key press, so call this from input. */
-  unlock() {
+  wake() {
     try {
       this.#context ??= new AudioContext();
       this.#context.resume().catch(() => {});
@@ -16,6 +16,11 @@ export class SoundManager {
 
   place() { this.#tone({ from: 520, to: 660, length: 0.07, volume: 0.08, type: 'sine' }); }
   tip() { this.#tone({ from: 170, to: 90, length: 0.14, volume: 0.12, type: 'sine' }); }
+  sweep() { this.#tone({ from: 300, to: 900, length: 0.16, volume: 0.07, type: 'sine' }); }
+  grumble() { this.#tone({ from: 140, to: 80, length: 0.3, volume: 0.12, type: 'sawtooth' }); }
+  tape() { this.#tone({ from: 700, to: 250, length: 0.12, volume: 0.07, type: 'square' }); }
+  refuse() { this.#tone({ from: 160, to: 120, length: 0.1, volume: 0.09, type: 'square' }); }
+  unlock() { this.#tone({ from: 520, to: 780, length: 0.14, volume: 0.1 }); this.#tone({ from: 780, to: 1040, length: 0.22, volume: 0.1, delay: 0.13 }); }
   gameOver() { this.#tone({ from: 400, to: 120, length: 0.7, volume: 0.12 }); }
 
   /** Bigger cats have deeper voices. */

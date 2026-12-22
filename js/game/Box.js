@@ -1,4 +1,4 @@
-import { BOX_SIZE, PHYSICS, PLACEMENT, TOP_TIER } from '../config.js';
+import { BOX_SIZE, HAIRBALL, PHYSICS, PLACEMENT, TOP_TIER } from '../config.js';
 import { Direction, DIRECTION_VECTORS } from '../core/Direction.js';
 import { Cat } from './Cat.js';
 
@@ -8,20 +8,45 @@ const HINT_ENOUGH = 6;
 const HINT_LIMIT = 150;
 
 /**
- * The cardboard box: holds the cats, runs the physics and finds matches. Knows nothing about score.
+ * The cardboard box: holds the cats and hairballs, runs the physics and finds matches. Knows nothing about score.
  * Only + - * / and Math.sqrt are used in the physics, so every device gets the same result.
  */
 export class Box {
-  constructor({ cats = [], direction = Direction.DOWN, nextId = 1 } = {}) {
-    this.cats = cats.map((cat) => new Cat(cat));
+  /**
+   * @param radii how big each tier of cat is on this level
+   * @param hairballs {{radius, clearReach} | undefined} set on levels that have hairballs
+   */
+  constructor({ cats = [], direction = Direction.DOWN, nextId = 1, radii, hairballs } = {}) {
+    this.radii = radii;
+    this.hairballs = hairballs;
+    this.cats = cats.map((cat) => this.#create(cat));
     this.direction = direction;
     this.nextId = nextId;
   }
 
+  radiusOf(tier) {
+    return tier === HAIRBALL ? this.hairballs.radius : this.radii[tier];
+  }
+
   addCat(details) {
-    const cat = new Cat({ id: this.nextId++, ...details });
+    const cat = this.#create({ id: this.nextId++, ...details });
     this.cats.push(cat);
     return cat;
+  }
+
+  /**
+   * Counts down every grumpy cat by one turn. Those that run out become hairballs.
+   * @returns {{x: number, y: number}[]} where cats turned into hairballs
+   */
+  countDownGrumpy() {
+    const turned = [];
+    this.cats = this.cats.map((cat) => {
+      if (!cat.grumpy || --cat.grumpy > 0) return cat;
+      turned.push({ x: cat.x, y: cat.y });
+      const radius = Math.min(cat.radius, this.hairballs.radius);
+      return this.#create({ id: this.nextId++, tier: HAIRBALL, x: cat.x, y: cat.y, radius });
+    });
+    return turned;
   }
 
   /** Whether a cat of this radius can be placed with its centre here. */
@@ -68,7 +93,8 @@ export class Box {
 
   /**
    * Advances one time step.
-   * @returns {{topSpeed: number, merges: {tier: number, x: number, y: number}[]}} merges list the tier that was matched
+   * @returns {{topSpeed: number, merges: {tier: number, x: number, y: number}[], cleared: {x: number, y: number}[]}}
+   *   merges list the tier that was matched; cleared lists hairballs removed by a merge beside them
    */
   step() {
     const gravity = DIRECTION_VECTORS[this.direction];
@@ -84,8 +110,8 @@ export class Box {
     let topSpeed = 0;
     for (const cat of this.cats) topSpeed = Math.max(topSpeed, cat.updateVelocity(gravity));
 
-    if (merges.length) this.#replaceMatched(matched, merges);
-    return { topSpeed, merges: merges.map(({ tier, x, y }) => ({ tier, x, y })) };
+    const cleared = merges.length ? this.#replaceMatched(matched, merges) : [];
+    return { topSpeed, merges: merges.map(({ tier, x, y }) => ({ tier, x, y })), cleared };
   }
 
   /** Brings every cat to rest, ready to be frozen until the next tip. */
@@ -126,7 +152,7 @@ export class Box {
         const distanceSquared = dx * dx + dy * dy;
         if (distanceSquared >= reach * reach) continue;
         const distance = Math.sqrt(distanceSquared);
-        if (a.tier === b.tier && distance < reach) {
+        if (a.tier === b.tier && !a.isHairball && distance < reach) {
           matched.add(a).add(b);
           merges.push({
             tier: a.tier,
@@ -143,12 +169,34 @@ export class Box {
     }
   }
 
+  /** Swaps each matched pair for the next cat up, and clears hairballs that were touching a pair. */
   #replaceMatched(matched, merges) {
-    this.cats = this.cats.filter((cat) => !matched.has(cat));
+    const cleared = [];
+    this.cats = this.cats.filter((cat) => {
+      if (matched.has(cat)) return false;
+      if (!cat.isHairball || !this.#touchesAny(cat, matched)) return true;
+      cleared.push({ x: cat.x, y: cat.y });
+      return false;
+    });
     for (const merge of merges) {
       if (merge.tier === TOP_TIER) continue; // two of the biggest cats vanish and free the space
       this.addCat({ ...merge, tier: merge.tier + 1, merged: true });
     }
+    return cleared;
+  }
+
+  #touchesAny(hairball, cats) {
+    for (const cat of cats) {
+      const dx = cat.x - hairball.x;
+      const dy = cat.y - hairball.y;
+      const reach = cat.radius + hairball.radius + this.hairballs.clearReach;
+      if (dx * dx + dy * dy < reach * reach) return true;
+    }
+    return false;
+  }
+
+  #create(details) {
+    return new Cat({ ...details, fullRadius: this.radiusOf(details.tier) });
   }
 }
 

@@ -26,14 +26,36 @@
   width: min(100%, 560px);
 }
 .queue { display: flex; align-items: end; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.queue li { display: grid; justify-items: center; font-size: 13px; line-height: 1.2; }
+.queue li { display: grid; justify-items: center; width: 58px; font-size: 13px; line-height: 1.2; white-space: nowrap; }
 .queue li[hidden] { display: none; }
 .queue b { font-weight: 800; }
 .queue canvas { width: 54px; height: 54px; }
 .queue li + li canvas { width: 38px; height: 38px; }
 .queue li + li { opacity: 0.85; }
+/* One line that is always there on levels with tape, so it never moves the box either. */
+.notice { grid-column: 1 / -1; height: 3em; margin: 0; font-size: 14px; line-height: 1.5; overflow: hidden; }
+.notice[hidden] { display: none; }
+
 /* A fixed height, so a longer hint can't push the box down the page mid-game. */
 .status { display: flex; align-items: center; height: 4.35em; margin: 0; overflow: hidden; }
+
+/* The level buttons. The current level is filled; locked ones show a padlock. */
+.levels { display: flex; flex-wrap: wrap; justify-content: inherit; gap: 6px; flex: 1 1 100%; }
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--button);
+}
+.level[aria-pressed="true"] { background: var(--accent); color: var(--outline); }
+.level svg { display: none; width: 16px; height: 16px; fill: currentColor; }
+.level.is-locked { opacity: 0.7; }
+.level.is-locked svg { display: block; }
+.controls .level-summary { min-height: 2.9em; font-size: 14px; }
+#undo[hidden] { display: none; }
 
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .controls p { flex: 1 1 100%; max-width: 46ch; margin: 0; text-align: center; }

@@ -7,11 +7,11 @@ const LABEL_SIZE = 6;
 const BANNER_SIZE = 9;
 const BANNER_LIFE = 1.1;
 
-/** Short-lived puffs and score pop-ups that appear when cats merge. */
+/** Short-lived puffs, score pop-ups and banners. */
 export class Effects {
   #puffs = [];
   #labels = [];
-  #banner = null; // the running combo, shown across the top of the box
+  #banner = null; // the running combo or a short announcement, shown across the top of the box
 
   constructor({ reducedMotion = false } = {}) {
     this.puffCount = reducedMotion ? 0 : PUFFS;
@@ -32,7 +32,21 @@ export class Effects {
     const suffix = multiplier > 1 ? ` x${multiplier}` : '';
     const size = LABEL_SIZE + Math.min(multiplier - 1, 4);
     this.#labels.push({ x, y, vx: 0, vy: -14, life: 0.8 + multiplier * 0.05, size, text: `${prefix}+${points}${suffix}` });
-    if (combo > 1) this.#banner = { text: `Combo x${multiplier}`, life: BANNER_LIFE, size: BANNER_SIZE + Math.min(multiplier, 6) };
+    if (combo > 1) this.announce(`Combo x${multiplier}`, BANNER_SIZE + Math.min(multiplier, 6));
+  }
+
+  /** A hairball swept away, or a grumpy cat turning into one: a grey puff and, if it scored, the points. */
+  puff({ x, y, points = 0 }) {
+    for (let i = 0; i < this.puffCount; i++) {
+      const angle = (i / this.puffCount) * 2 * Math.PI;
+      this.#puffs.push({ x, y, vx: Math.cos(angle) * PUFF_SPEED * 0.6, vy: Math.sin(angle) * PUFF_SPEED * 0.6, life: 0.45, size: 1.6, colour: '#c4b39a' });
+    }
+    if (points) this.#labels.push({ x, y, vx: 0, vy: -14, life: 0.8, size: LABEL_SIZE, text: `+${points}` });
+  }
+
+  /** Shows a short message across the top of the box. */
+  announce(text, size = BANNER_SIZE, life = BANNER_LIFE) {
+    this.#banner = { text, life, size, popUntil: life - 0.12 };
   }
 
   clear() {
@@ -52,6 +66,7 @@ export class Effects {
     ctx.fillStyle = '#ffffff';
     for (const puff of this.#puffs) {
       ctx.globalAlpha = fade(puff);
+      ctx.fillStyle = puff.colour ?? '#ffffff';
       ctx.beginPath();
       ctx.arc(puff.x, puff.y, puff.size, 0, 2 * Math.PI);
       ctx.fill();
@@ -70,8 +85,8 @@ export class Effects {
       ctx.fillText(label.text, x, y);
     }
     if (this.#banner) {
-      const { text, life, size } = this.#banner;
-      const pop = this.puffCount ? 1 + Math.max(0, life - (BANNER_LIFE - 0.12)) * 3 : 1; // a quick swell as it appears
+      const { text, life, size, popUntil } = this.#banner;
+      const pop = this.puffCount ? 1 + Math.max(0, life - popUntil) * 3 : 1; // a quick swell as it appears
       ctx.globalAlpha = Math.min(1, life * 3);
       ctx.font = font(size * pop);
       ctx.lineWidth = 2.2;

@@ -18,10 +18,11 @@
     import { replay } from '../js/game/replay.js';
 
     const summarise = (game) => ({
+      level: game.level,
       seed: game.seed,
       moves: game.moves,
       score: game.score,
-      cats: game.box.cats.map((cat) => [cat.tier, cat.x, cat.y]),
+      cats: game.box.cats.map((cat) => [cat.tier, cat.x, cat.y, cat.grumpy]),
       random: game.toJSON().random,
     });
 
@@ -35,7 +36,7 @@
         const same = JSON.stringify(summarise(replay(recording))) === JSON.stringify(recording);
         if (!same) failures++;
         const line = document.createElement('li');
-        line.textContent = `Seed ${recording.seed}, ${recording.moves.length} moves: ${same ? 'same' : 'DIFFERENT'}`;
+        line.textContent = `${recording.level}, seed ${recording.seed}, ${recording.moves.length} moves: ${same ? 'same' : 'DIFFERENT'}`;
         list.append(line);
       }
       verdict.textContent = failures ? `FAILED: ${failures} of ${recordings.length} games differ on this device.` : `PASSED: all ${recordings.length} games match.`;

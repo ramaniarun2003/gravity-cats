@@ -1,13 +1,23 @@
+import { DEFAULT_LEVEL, DIFFICULTIES } from '../config/difficulties.js';
+
 const PREFIX = 'gcats-';
-const DEFAULT_LEVEL = 'beginner';
 
 /** Saves progress in this browser. Everything still works when storage is blocked. */
 export class StorageManager {
   /** The best score from before cats were placed by hand. Kept, but no longer beaten. */
   get classicBest() { return Number(this.#read('best')) || 0; }
 
-  bestScore(level = DEFAULT_LEVEL) { return Number(this.#read(`best-${level}`)) || 0; }
-  setBestScore(score, level = DEFAULT_LEVEL) { this.#write(`best-${level}`, score); }
+  bestScore(level) { return Number(this.#read(`best-${level}`)) || 0; }
+  setBestScore(level, score) { this.#write(`best-${level}`, score); }
+
+  /** The biggest cat made on each level, which decides what is unlocked. -1 where none has been made. */
+  get topTiers() {
+    return Object.fromEntries(DIFFICULTIES.map(({ id }) => [id, Number(this.#read(`top-${id}`) ?? -1)]));
+  }
+  setTopTier(level, tier) { this.#write(`top-${level}`, tier); }
+
+  get level() { return this.#read('level') ?? DEFAULT_LEVEL; }
+  set level(level) { this.#write('level', level); }
 
   get highestTierFound() { return Number(this.#read('found')) || 0; }
   set highestTierFound(tier) { this.#write('found', tier); }
@@ -15,11 +25,18 @@ export class StorageManager {
   get soundOn() { return this.#read('sound') !== 'off'; }
   set soundOn(on) { this.#write('sound', on ? 'on' : 'off'); }
 
-  saveGame(game) { this.#write('game', JSON.stringify(game)); }
+  /** Whether a mechanic has already been explained to this player. */
+  hasSeen(mechanic) { return this.#read(`seen-${mechanic}`) === '1'; }
+  markSeen(mechanic) { this.#write(`seen-${mechanic}`, '1'); }
 
-  loadGame() {
+  /** Each level keeps its own game in progress. */
+  saveGame(game) { this.#write(`game-${game.level}`, JSON.stringify(game)); }
+
+  loadGame(level) {
+    // Games saved before there were levels are under the plain key, and they were all Beginner.
+    const text = this.#read(`game-${level}`) ?? (level === DEFAULT_LEVEL ? this.#read('game') : null);
     try {
-      const saved = JSON.parse(this.#read('game'));
+      const saved = JSON.parse(text);
       if (saved?.s) return upgradePrototypeSave(saved);
       return saved?.box ? saved : null;
     } catch {

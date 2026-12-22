@@ -1,6 +1,6 @@
 import { COATS, OUTLINE } from './coats.js';
 
-export const Mood = Object.freeze({ SLEEPY: 'sleepy', HAPPY: 'happy', AWAKE: 'awake', STARTLED: 'startled' });
+export const Mood = Object.freeze({ SLEEPY: 'sleepy', HAPPY: 'happy', AWAKE: 'awake', STARTLED: 'startled', GRUMPY: 'grumpy' });
 
 const SIDES = [-1, 1];
 const FULL_TURN = 2 * Math.PI;
@@ -161,6 +161,15 @@ export class CatPainter {
       this.#oval(x, -0.02, size, size * 1.1, OUTLINE);
       this.#oval(x - 0.04, -0.07, 0.045, 0.045, '#ffffff');
     }
+    if (mood === Mood.GRUMPY) {
+      // A heavy brow sloping down towards the nose.
+      ctx.strokeStyle = lightEyes ? '#ffffff' : OUTLINE;
+      ctx.lineWidth = 0.09;
+      ctx.beginPath();
+      ctx.moveTo(side * 0.16, -0.16);
+      ctx.lineTo(side * 0.56, -0.33);
+      ctx.stroke();
+    }
   }
 
   #noseAndMouth({ lightEyes, muzzle }, mood) {
@@ -171,6 +180,9 @@ export class CatPainter {
     ctx.beginPath();
     if (mood === Mood.STARTLED) {
       ctx.ellipse(0, 0.36, 0.07, 0.09, 0, 0, FULL_TURN);
+    } else if (mood === Mood.GRUMPY) {
+      ctx.moveTo(-0.17, 0.4);
+      ctx.quadraticCurveTo(0, 0.26, 0.17, 0.4);
     } else {
       ctx.moveTo(-0.18, 0.27);
       ctx.quadraticCurveTo(-0.09, 0.38, 0, 0.25);

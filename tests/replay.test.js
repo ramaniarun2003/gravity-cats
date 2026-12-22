@@ -27,13 +27,23 @@ test('a game with undos replays the same', () => {
 
 test('a replay survives being saved as text', () => {
   const game = playRecordedGame(4);
-  const { seed, moves } = JSON.parse(JSON.stringify(game));
-  assert.equal(finalState(replay({ seed, moves })), finalState(game));
+  const { level, seed, moves } = JSON.parse(JSON.stringify(game));
+  assert.equal(finalState(replay({ level, seed, moves })), finalState(game));
+});
+
+test('every level replays the same, with hairballs, tape and grumpy cats', () => {
+  for (const level of ['medium', 'hard', 'advanced', 'extreme']) {
+    const steady = playRecordedGame(6, { level });
+    const uneven = playRecordedGame(6, { level, idle: true });
+    assert.equal(steady.isOver, true);
+    assert.equal(finalState(uneven), finalState(steady), level);
+    assert.equal(finalState(replay(steady)), finalState(steady), level);
+  }
 });
 
 test('recorded games still end the way they did when they were recorded', () => {
   const recordings = JSON.parse(readFileSync(new URL('./recordings.json', import.meta.url)));
-  assert.ok(recordings.length >= 3);
+  assert.deepEqual([...new Set(recordings.map((recording) => recording.level))], ['beginner', 'medium', 'hard', 'advanced', 'extreme']);
   for (const recording of recordings) {
     const game = replay(recording);
     assert.deepEqual(summarise(game), recording, `seed ${recording.seed}`);

@@ -1,18 +1,22 @@
-import { BOX_SIZE, CAT_RADII, PHYSICS, TIME_STEP } from '../config.js';
+import { BOX_SIZE, HAIRBALL, PHYSICS, TIME_STEP } from '../config.js';
 
 /**
- * One round cat: its tier, position, speed and roll.
+ * One round thing in the box: a cat, or a hairball (tier HAIRBALL). Holds its position, speed and roll.
  * Only + - * / and Math.sqrt are used here, because those give identical results everywhere.
  */
 export class Cat {
-  constructor({ id, tier, x, y, vx = 0, vy = 0, radius = CAT_RADII[tier], angle = 0, age = 0, merged = false }) {
-    Object.assign(this, { id, tier, x, y, vx, vy, radius, angle, age, merged });
+  /**
+   * @param fullRadius the size it grows to, which depends on the level, so the box supplies it
+   * @param grumpy turns left before a grumpy cat becomes a hairball; 0 for everyone else
+   */
+  constructor({ id, tier, x, y, vx = 0, vy = 0, fullRadius, radius = fullRadius, angle = 0, age = 0, merged = false, grumpy = 0 }) {
+    Object.assign(this, { id, tier, x, y, vx, vy, fullRadius, radius, angle, age, merged, grumpy });
     this.previousX = x;
     this.previousY = y;
   }
 
-  get fullRadius() {
-    return CAT_RADII[this.tier];
+  get isHairball() {
+    return this.tier === HAIRBALL;
   }
 
   get speed() {
@@ -53,7 +57,7 @@ export class Cat {
   }
 
   toJSON() {
-    const { id, tier, x, y, vx, vy, radius, angle, age, merged } = this;
-    return { id, tier, x, y, vx, vy, radius, angle, age, merged };
+    const { id, tier, x, y, vx, vy, radius, angle, age, merged, grumpy } = this;
+    return { id, tier, x, y, vx, vy, radius, angle, age, merged, ...(grumpy && { grumpy }) };
   }
 }
