@@ -90,7 +90,13 @@ export class ProfileEditor extends Emitter {
   #set(changes, redraw = true) {
     this.#profile = { ...this.#profile, ...changes };
     this.emit('change', { ...this.#profile });
-    if (redraw) this.show(this.#profile, this.#options);
+    if (!redraw) return;
+    // Redrawing replaces the buttons, so put keyboard focus back on the one that was just chosen.
+    const groups = [this.#avatars, this.#colors, this.#patterns];
+    const group = groups.find((choices) => choices.contains(document.activeElement));
+    const index = group ? [...group.children].indexOf(document.activeElement) : -1;
+    this.show(this.#profile, this.#options);
+    group?.children[index]?.focus();
   }
 }
 

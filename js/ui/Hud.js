@@ -7,6 +7,8 @@ const PORTRAIT_PIXELS = 128;
 const SIDES = ['bottom', 'right', 'top', 'left']; // in the order of Direction.js
 const WAYS = ['down', 'right', 'up', 'left'];
 
+const capitalise = (text) => text[0].toUpperCase() + text.slice(1);
+
 /** What to call a piece in a sentence: "Bean", "grumpy Bean" or "the hairball". */
 export function pieceName({ tier, grumpy }) {
   if (tier === HAIRBALL) return 'the hairball';
@@ -26,6 +28,7 @@ export class Hud {
     this.#shelf = new CatShelf(find('#shelf'));
     this.#elements = {
       playArea: find('.play-area'),
+      board: find('#board'),
       score: find('#score'),
       best: find('#best'),
       classic: find('#classic'),
@@ -67,6 +70,7 @@ export class Hud {
     showResults.hidden = !game.isOver;
     skipTutorial.hidden = !tutorial.active;
     levels.hidden = levelSummary.hidden = !canChooseLevel;
+    this.#describeBoard(game);
     this.#showFlaps(game, tutorial.active ? tutorial.flap : null);
     this.#showQueue(game.queue);
     this.#shelf.update(highestTierFound);
@@ -94,6 +98,21 @@ export class Hud {
     style.transform = 'translateX(5px)';
     setTimeout(() => { style.transform = 'translateX(-4px)'; }, 70);
     setTimeout(() => { style.transform = ''; }, 140);
+  }
+
+  /** Says in words what the canvas shows, for people who can't see it. */
+  #describeBoard(game) {
+    const cats = game.box.cats.filter((cat) => !cat.isHairball);
+    const hairballs = game.box.cats.length - cats.length;
+    const counts = new Map();
+    for (const cat of cats) counts.set(cat.tier, (counts.get(cat.tier) ?? 0) + 1);
+    const list = [...counts].sort(([a], [b]) => b - a).map(([tier, count]) => `${count} ${CAT_NAMES[tier]}`).join(', ');
+    const grumpy = cats.filter((cat) => cat.grumpy).map((cat) => `grumpy ${CAT_NAMES[cat.tier]} with ${cat.grumpy} turns left`).join(', ');
+    const label = `Box tipped ${WAYS[game.box.direction]}. ${cats.length} cats: ${list || 'none'}.`
+      + (hairballs ? ` ${hairballs} ${hairballs === 1 ? 'hairball' : 'hairballs'}.` : '')
+      + (grumpy ? ` ${capitalise(grumpy)}.` : '');
+    const { board } = this.#elements;
+    if (board.getAttribute('aria-label') !== label) board.setAttribute('aria-label', label);
   }
 
   /** Marks which way the box leans, which flap is taped, where the tape goes next, and the tutorial's suggestion. */

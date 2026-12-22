@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gravity Cats images</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&family=Titan+One&display=swap">
+  <style>
+    body { margin: 16px; background: #222; color: #fff; font: 14px system-ui, sans-serif; }
+    canvas { display: block; margin: 8px 0 24px; max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <p>The app icon and the link preview image, drawn with the game's own painters. Right-click a canvas to save it into <code>assets/</code> under the name shown, after changing how the cats look.</p>
+  <div id="images"></div>
+  <script type="module">
+    import { CatPainter, Mood } from '../js/render/CatPainter.js';
+
+    const BLUE = '#3f62dc';
+    const BOX = '#d8a468';
+    const FLAP = '#c58d50';
+    const OUTLINE = '#33201a';
+
+    /** A square icon: a cat peeking out of an open box. "safe" keeps the art inside a maskable icon's safe zone. */
+    function icon(size, { safe = false } = {}) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = BLUE;
+      ctx.fillRect(0, 0, size, size);
+      const scale = (safe ? 0.74 : 0.94) * size / 100;
+      ctx.translate(size / 2, size / 2);
+      ctx.scale(scale, scale);
+      ctx.translate(-50, -50);
+      // back of the box
+      ctx.fillStyle = FLAP;
+      ctx.beginPath(); ctx.moveTo(14, 52); ctx.lineTo(86, 52); ctx.lineTo(80, 40); ctx.lineTo(20, 40); ctx.closePath(); ctx.fill();
+      new CatPainter(ctx).draw({ tier: 2, x: 50, y: 44, radius: 27, mood: Mood.AWAKE });
+      // front of the box, over the cat's chin
+      ctx.fillStyle = BOX;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.rect(14, 54, 72, 36); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = FLAP;
+      ctx.beginPath(); ctx.moveTo(14, 54); ctx.lineTo(4, 66); ctx.lineTo(30, 66); ctx.lineTo(40, 54); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(86, 54); ctx.lineTo(96, 66); ctx.lineTo(70, 66); ctx.lineTo(60, 54); ctx.closePath(); ctx.fill(); ctx.stroke();
+      return canvas;
+    }
+
+    /** The 1200 x 630 image shown when the link is shared. */
+    function preview() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 630;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = BLUE;
+      ctx.fillRect(0, 0, 1200, 630);
+      // an open box on the right, full of cats
+      ctx.fillStyle = FLAP;
+      ctx.beginPath(); ctx.moveTo(640, 110); ctx.lineTo(1120, 110); ctx.lineTo(1160, 60); ctx.lineTo(600, 60); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = BOX;
+      ctx.fillRect(640, 110, 480, 440);
+      ctx.fillStyle = '#5a301022';
+      ctx.fillRect(640, 110, 480, 34);
+      const painter = new CatPainter(ctx);
+      const cats = [
+        { tier: 7, x: 800, y: 400, radius: 140, mood: Mood.AWAKE },
+        { tier: 4, x: 1010, y: 452, radius: 92, mood: Mood.HAPPY },
+        { tier: 3, x: 985, y: 268, radius: 78, mood: Mood.SLEEPY },
+        { tier: 1, x: 720, y: 210, radius: 56, mood: Mood.AWAKE },
+        { tier: 0, x: 850, y: 195, radius: 46, mood: Mood.STARTLED },
+        { tier: 2, x: 1075, y: 160, radius: 40, mood: Mood.AWAKE },
+      ];
+      for (const cat of cats) painter.draw(cat);
+      ctx.fillStyle = FLAP;
+      ctx.beginPath(); ctx.moveTo(640, 550); ctx.lineTo(1120, 550); ctx.lineTo(1150, 600); ctx.lineTo(610, 600); ctx.closePath(); ctx.fill();
+      // title and line
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '112px "Titan One", sans-serif';
+      ctx.fillText('Gravity', 60, 250);
+      ctx.fillText('Cats', 60, 362);
+      ctx.font = '800 34px Nunito, sans-serif';
+      ctx.fillText('Tip the box, tumble the cats,', 64, 440);
+      ctx.fillText('merge the matches.', 64, 486);
+      return canvas;
+    }
+
+    await document.fonts.load('112px "Titan One"');
+    await document.fonts.load('800 34px Nunito');
+    const images = { 'icon-512.png': icon(512), 'icon-192.png': icon(192), 'icon-maskable-512.png': icon(512, { safe: true }), 'apple-touch-icon.png': icon(180), 'favicon-32.png': icon(32), 'preview.png': preview() };
+    const list = document.querySelector('#images');
+    for (const [name, canvas] of Object.entries(images)) {
+      canvas.dataset.name = name;
+      list.append(Object.assign(document.createElement('p'), { textContent: name }), canvas);
+    }
+    document.body.dataset.ready = 'true';
+  </script>
+</body>
+</html>

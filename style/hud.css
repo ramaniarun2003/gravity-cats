@@ -51,7 +51,8 @@
   border-radius: 12px;
   background: var(--button);
 }
-.level[aria-pressed="true"] { background: var(--accent); color: var(--outline); }
+/* The current level is filled and underlined, so it does not rely on colour alone. */
+.level[aria-pressed="true"] { background: var(--accent); color: var(--outline); text-decoration: underline; text-underline-offset: 3px; }
 .level svg { display: none; width: 16px; height: 16px; fill: currentColor; }
 .level.is-locked { opacity: 0.7; }
 .level.is-locked svg { display: block; }

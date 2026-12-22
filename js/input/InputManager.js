@@ -6,7 +6,7 @@ const ARROWS = {
   ArrowDown: Direction.DOWN, ArrowRight: Direction.RIGHT, ArrowUp: Direction.UP, ArrowLeft: Direction.LEFT,
   s: Direction.DOWN, d: Direction.RIGHT, w: Direction.UP, a: Direction.LEFT,
 };
-const COMMAND_KEYS = { Enter: 'confirm', ' ': 'confirm', Escape: 'cancel', Backspace: 'cancel', u: 'undo' };
+const COMMAND_KEYS = { Enter: 'confirm', ' ': 'confirm', Escape: 'cancel', Backspace: 'cancel', u: 'undo', g: 'nextGap' };
 const SWIPE_DISTANCE = 26; // pixels
 const CLICK_GUARD = 400; // ms after a swipe in which a flap click is ignored
 
@@ -15,7 +15,7 @@ const CLICK_GUARD = 400; // ms after a swipe in which a flap click is ignored
  * main.js decides whether an arrow key moves the aim or tips the box.
  *
  * Events: arrow({direction, fine, repeat}), confirm, cancel, aim({x, y}), aimEnd, place({x, y}),
- *         tip(direction), undo, plus one event per data-command button, named by its value.
+ *         tip(direction), undo, nextGap, plus one event per data-command button, named by its value.
  *
  * Game keys only work while "active" is true, so they do nothing on the home and profile screens.
  */

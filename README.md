@@ -25,6 +25,8 @@ Opening `index.html` directly won't work, because browsers block modules on `fil
 
 ```
 index.html
+manifest.webmanifest       name, colours and icons for installing as an app
+assets/                    app icons and the link preview image
 style/
   main.css                 imports the four below
   base.css                 colours, type, buttons, page layout
@@ -38,6 +40,7 @@ js/
   config/daily.js          the daily's start date, weekday levels and streak freezes
   config/achievements.js   the 12 achievements and what each unlocks
   config/themes.js         box colours and patterns
+  config/analytics.js      which analytics provider, and the eight event names
   core/Direction.js        the four tip directions
   core/Emitter.js          small event emitter
   core/Random.js           seeded random numbers that can be saved and restored
@@ -62,6 +65,8 @@ js/
   render/coats.js          colours and markings for each cat
   render/Effects.js        puffs, rings, score pop-ups and banners
   feedback/Haptics.js      vibration on phones
+  analytics/Analytics.js   decides when to count one of the eight events
+  analytics/sender.js      delivers a count to the chosen provider
   audio/SoundManager.js    synthesised sounds
   storage/StorageManager.js  everything saved in the browser
   storage/backup.js        packs progress into a backup code and checks one on the way in
@@ -77,7 +82,7 @@ js/
   ui/CatShelf.js           collection of cats found
   ui/icons.js              small SVG icons and an element helper
 tests/                     Node tests for the rules, replays, daily, streak, links and backups
-tools/                     balance simulation, bots and replay recording
+tools/                     balance simulation, bots, replay recording, and the page that draws the icons
 ```
 
 `game/` has no browser code. It announces what happened through events, and `main.js` passes those to sound, effects and the page.
@@ -99,6 +104,41 @@ A game is fully described by its seed and its list of moves (`[x, y, direction]`
 - **The daily:** the level and seed come from the player's local date, so everyone gets the same board on the same date. The first game finished that day is the scored one; later games are practice.
 - **Streak:** finishing the daily extends it. Every 7 days earns a freeze (2 held at most), used automatically on a missed day.
 - **Challenge links:** the level, seed, score and nickname go in the URL hash, as lowercase letters, digits and hyphens only, for example `#c1-0-1ka-5go-n5a6f`. A link is untrusted input: `share/challengeCode.js` rejects anything malformed or out of range, the nickname is cleaned, and it is only ever put on the page with `textContent`. Backup codes are checked the same way.
+
+## Accessibility
+
+- **Keyboard:** the whole game can be played without a pointer. Arrows aim, G jumps to the next free gap, Enter places, arrows tip, Escape picks the cat back up, U undoes. Home, Profile and the dialogs work with Tab, Enter and Space, and dialogs keep focus inside them.
+- **Screen readers:** the hint line is a live region, and names the part of the box being aimed at. The canvas has a label listing what is in the box. Every button and group has a name.
+- **Not by colour alone:** "no room" is a cross as well as red, the taped flap is patterned, the current level is underlined, the side the box leans to has a dark bar, countdowns are numbers, and calendar days use a tick or a snowflake.
+- **Contrast:** body text is 5.3:1 on the light theme and 15.7:1 on the dark theme. The automated checker (axe-core) reports no contrast failures on any screen.
+- **Reduced motion:** with the system setting on there is no squash and stretch, box shake, puffs or vibration.
+
+## Measurements
+
+Taken in Chrome on a Mac, phone-sized window (390 px wide at 3x pixels), with the CPU throttled 4x.
+
+| What | Result |
+|---|---|
+| Late-game boxes from real games (12 to 16 pieces), while tumbling | 60 fps, no slow frames, about 2 ms of work per frame |
+| Stress: 35 pieces packed in, merging in chains | 58 to 59 fps, 3 to 6 slow frames in 250 |
+| First load for a new player, uncompressed | 228 KB in 56 requests, of which 51 KB is Google Fonts |
+
+GitHub Pages compresses text, so the real download is smaller than the figure above.
+
+## Analytics
+
+Counting is done with [GoatCounter](https://www.goatcounter.com), which uses no cookies and stores nothing in the browser. It is switched off until a site code is set:
+
+1. Create a free GoatCounter account and pick a code, which becomes `https://CODE.goatcounter.com`.
+2. Put that code in `site` in `js/config/analytics.js`.
+
+Exactly eight things are counted, each as a fixed name with nothing attached: visits, first game started, first game finished, second game started, daily finished, challenge link copied, challenge link opened, and returned on a later day. Nicknames, scores, seeds and the contents of challenge links are never sent; `analytics/Analytics.js` refuses any name outside that list, and a test checks it. To tell a first game from a second, a small tally is kept in the player's own browser and stays there.
+
+Nothing is counted on `localhost`, or for a browser with Do Not Track or Global Privacy Control switched on. Set `provider` to `null` to remove counting altogether. An adapter for Umami Cloud is also in `analytics/sender.js`.
+
+## Icons and preview image
+
+`tools/make-images.html` draws the app icons and the link preview with the game's own cat painter. Open it on the local server and save each canvas into `assets/` under the name shown.
 
 ## Balance
 

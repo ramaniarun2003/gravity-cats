@@ -4,23 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gravity Cats</title>
-  <meta name="description" content="Tip the box, tumble the cats and merge matching ones into bigger cats.">
+  <meta name="description" content="Tip the box, tumble the cats and merge matching ones into bigger cats. A daily challenge, five levels, and links to challenge a friend.">
+  <meta name="theme-color" content="#3f62dc">
+  <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Link previews need a full address, so these three name the live site. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Gravity Cats">
+  <meta property="og:description" content="Tip the box, tumble the cats, merge the matches.">
+  <meta property="og:url" content="https://ramaniarun2003.github.io/gravity-cats/">
+  <meta property="og:image" content="https://ramaniarun2003.github.io/gravity-cats/assets/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A cardboard box full of round cartoon cats, with the words Gravity Cats.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Titan+One&display=swap">
   <link rel="stylesheet" href="style/main.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <section class="screen home" id="home" hidden>
+  <main class="screen home" id="home" hidden>
     <canvas class="hero" id="hero" aria-hidden="true"></canvas>
     <h1 tabindex="-1">Gravity Cats</h1>
     <p class="greeting" id="greeting"></p>
     <nav class="menu" aria-label="Main menu">
-      <button class="menu-item" data-command="goPlay"><b>Play</b><span id="home-play"></span></button>
-      <button class="menu-item" data-command="goDaily"><b>Daily</b><span id="home-daily"></span></button>
-      <button class="menu-item" data-command="goProfile"><b>Profile</b><span id="home-profile"></span></button>
+      <button class="menu-item" data-command="goPlay"><b>Play</b> <span id="home-play"></span></button>
+      <button class="menu-item" data-command="goDaily"><b>Daily</b> <span id="home-daily"></span></button>
+      <button class="menu-item" data-command="goProfile"><b>Profile</b> <span id="home-profile"></span></button>
     </nav>
     <p class="fine-print">Your progress is saved in this browser only, not in an account. You can back it up or move it from Profile.</p>
-  </section>
+  </main>
 
   <main class="layout" id="play" hidden>
     <header class="masthead">
@@ -70,14 +87,14 @@
       <details class="how">
         <summary>How to play</summary>
         <p>Tap a gap to place the next cat, then swipe or tap a flap to tip the box. Matching cats that touch become a bigger cat, and several merges in one tip multiply the score.</p>
-        <p class="keys">Keyboard: arrows aim, Enter places, arrows tip. Shift for small steps, Escape to pick the cat back up, U to undo.</p>
+        <p class="keys">Keyboard: arrows aim, or G jumps to the next free gap. Enter places, then arrows tip. Shift for small steps, Escape to pick the cat back up, U to undo.</p>
       </details>
     </div>
 
     <ul class="shelf" id="shelf" aria-label="Cats discovered"></ul>
   </main>
 
-  <section class="screen profile" id="profile" hidden>
+  <main class="screen profile" id="profile" hidden>
     <header class="screen-head">
       <button class="button" data-command="goHome">Home</button>
       <h1 tabindex="-1">Profile</h1>
@@ -115,7 +132,7 @@
       <button class="button" id="restore" type="button">Restore</button>
       <p class="fine-print" id="backup-note" role="status"></p>
     </section>
-  </section>
+  </main>
 
   <dialog class="sheet" id="results" aria-labelledby="results-title">
     <h2 id="results-title"></h2>

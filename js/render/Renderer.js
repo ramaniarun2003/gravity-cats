@@ -6,10 +6,11 @@ import { PiecePainter } from './PiecePainter.js';
 const MARGIN = 8; // world units around the box so ears can poke out; matches --margin in main.css
 const MAX_PIXEL_RATIO = 3;
 const FULL_TURN = 2 * Math.PI;
+const OUTLINE = '#33201a';
 const SQUASH = { landingSpeed: 110, amount: 0.2, time: 0.24 }; // a cat that stops this fast flattens, then springs back
 const GHOST = {
   fits: { ring: '#ffffff', alpha: 0.6, dash: [2.2, 1.8] },
-  blocked: { ring: '#ff5a4d', alpha: 0.3, dash: [2.2, 1.8] },
+  blocked: { ring: '#d92d20', alpha: 0.3, dash: [2.2, 1.8] },
   placed: { ring: '#ffd34d', alpha: 0.95, dash: [] },
 };
 
@@ -141,24 +142,34 @@ export class Renderer {
     ctx.globalAlpha = style.alpha;
     this.#painter.draw(piece, { x, y, radius, mood: placed ? Mood.STARTLED : Mood.AWAKE });
     ctx.globalAlpha = 1;
+    // Every mark is drawn twice, dark then bright, so it shows on any cat and in greyscale.
+    const ring = () => { ctx.beginPath(); ctx.arc(x, y, radius + 1.6 + (placed ? pulse : 0), 0, FULL_TURN); ctx.stroke(); };
+    ctx.setLineDash(style.dash);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = OUTLINE;
+    ring();
     ctx.lineWidth = 1;
     ctx.strokeStyle = style.ring;
-    ctx.setLineDash(style.dash);
-    ctx.beginPath();
-    ctx.arc(x, y, radius + 1.6 + (placed ? pulse : 0), 0, FULL_TURN);
-    ctx.stroke();
+    ring();
     if (!fits) {
       // A cross as well as the colour, so "no room" doesn't depend on telling red from white.
-      const arm = radius * 0.5;
+      const arm = radius * 0.55;
+      const cross = () => {
+        ctx.beginPath();
+        ctx.moveTo(x - arm, y - arm);
+        ctx.lineTo(x + arm, y + arm);
+        ctx.moveTo(x + arm, y - arm);
+        ctx.lineTo(x - arm, y + arm);
+        ctx.stroke();
+      };
       ctx.setLineDash([]);
-      ctx.lineWidth = 1.8;
       ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x - arm, y - arm);
-      ctx.lineTo(x + arm, y + arm);
-      ctx.moveTo(x + arm, y - arm);
-      ctx.lineTo(x - arm, y + arm);
-      ctx.stroke();
+      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = '#ffffff';
+      cross();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = style.ring;
+      cross();
     }
     ctx.restore();
   }

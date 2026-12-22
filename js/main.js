@@ -1,3 +1,5 @@
+import { Analytics } from './analytics/Analytics.js';
+import { createSender } from './analytics/sender.js';
 import { SoundManager } from './audio/SoundManager.js';
 import { CAT_NAMES, HAIRBALL } from './config.js';
 import { ACHIEVEMENTS, newlyEarned } from './config/achievements.js';
@@ -53,6 +55,11 @@ const results = new ResultsDialog(find('#results'));
 const challengeIntro = find('#challenge-intro');
 const game = new Game({ seed: newSeed() });
 const session = new Session(game, storage, newSeed);
+const analytics = new Analytics({
+  send: createSender(),
+  memory: { read: () => storage.analyticsTally, write: (tally) => { storage.analyticsTally = tally; } },
+  today: today(),
+});
 const tutorial = new Tutorial(game, () => { storage.markSeen('tutorial'); refreshHud(); });
 
 let screen = null;
@@ -60,7 +67,9 @@ let hint = ''; // a short message after a move that isn't allowed
 let gaps = []; // free spots, shown after a tap that found no room
 let earnedNow = []; // unlocks and achievements earned during this game, for the results
 let beatBest = false; // whether this game has passed the level's previous best
+let ownHigh = 0; // the highest score this game has itself recorded as the best
 let lastResult = null; // what the results dialog last showed, for "See result"
+let countedStart = false; // whether this game's first move has been counted
 let pendingChallenge = null; // a friend's challenge waiting for a yes or no
 
 // ---------- Screens ----------
@@ -136,6 +145,9 @@ function begin(start) {
   lastResult = null;
   hint = '';
   start();
+  // A game being continued may already hold the best: that is its own score, not one to beat.
+  ownHigh = game.score > 0 && storage.bestScore(game.level) === game.score ? game.score : 0;
+  countedStart = game.turns > 0; // a game being continued was counted when it began
   show('play');
 }
 
@@ -155,7 +167,8 @@ function keepRecords() {
   const { level } = game;
   const best = storage.bestScore(level);
   if (game.score > best) {
-    if (best > 0) beatBest = true;
+    if (best > ownHigh) beatBest = true; // it passed a best set by an earlier game, not just its own
+    ownHigh = game.score;
     storage.setBestScore(level, game.score);
   }
   if (game.highestTier > storage.highestTierFound) storage.highestTierFound = game.highestTier;
@@ -219,6 +232,7 @@ function finishGame() {
   const wasScoredDaily = session.isScoredDaily;
   let earnedFreeze = false;
   if (storage.markFinished(session.gameId)) {
+    analytics.gameFinished({ scoredDaily: wasScoredDaily });
     const stats = storage.stats;
     stats.games++;
     stats.bestCombo = Math.max(stats.bestCombo, game.bestCombo);
@@ -306,6 +320,7 @@ function readChallengeFromAddress() {
 }
 
 function offerChallenge(challenge) {
+  analytics.challengeOpened();
   pendingChallenge = challenge;
   const friend = challenge.nickname || 'A friend';
   // textContent, never innerHTML: the nickname came from a link.
@@ -339,7 +354,8 @@ function statusFor(ghost) {
   if (tutorial.active) return tutorial.message;
   if (game.placement) return `${capital(name)} is ready. Now tip the box.`;
   if (!ghost) return `Tap a gap to place ${name}.`;
-  return ghost.fits ? `${capital(name)} fits here.` : `No room here for ${name}.`;
+  const where = aimer.byKeyboard ? ` ${aimer.describe()}.` : '';
+  return ghost.fits ? `${capital(name)} fits here.${where}` : `No room here for ${name}.${where}`;
 }
 
 function tip(direction) {
@@ -372,7 +388,13 @@ game
     haptics.refuse();
     hud.refuse();
   })
-  .on('tip', (direction) => { aimer.hide(); sound.tip(); hud.nudgeBox(direction, 9); })
+  .on('tip', (direction) => {
+    if (!countedStart) analytics.gameStarted(); // the first move made in this game
+    countedStart = true;
+    aimer.hide();
+    sound.tip();
+    hud.nudgeBox(direction, 9);
+  })
   .on('merge', (merge) => {
     sound.mew(merge.tier + 1, merge.multiplier);
     haptics.merge(merge.multiplier);
@@ -394,6 +416,12 @@ input
     // Arrow keys aim until the piece is placed, then they tip the box.
     if (game.placement) { if (!repeat) tip(direction); } else if (game.canPlace) { hint = ''; aimer.nudge(direction, fine); }
   })
+  .on('nextGap', () => {
+    if (!game.canPlace || explainer.isOpen) return;
+    game.unplace();
+    hint = '';
+    aimer.jumpToNext(game.freeSpots());
+  })
   .on('confirm', () => { if (aimer.active && !game.placement) place(aimer); })
   .on('cancel', () => game.unplace())
   .on('undo', () => { if (canUndo()) { renderer.reset(); game.undo(); } })
@@ -411,7 +439,7 @@ input
   .on('goProfile', goProfile)
   .on('showResults', () => { if (lastResult) results.show(lastResult); })
   .on('closeResults', () => results.close())
-  .on('challenge', () => copy(challengeLink(), 'Challenge link copied. Send it to a friend.'))
+  .on('challenge', () => { analytics.challengeCopied(); copy(challengeLink(), 'Challenge link copied. Send it to a friend.'); })
   .on('share', () => copy(shareText(), 'Result copied, with a link to the same board.'))
   .on('acceptChallenge', () => {
     challengeIntro.close();
@@ -452,6 +480,7 @@ addEventListener('hashchange', () => {
 // ---------- Start ----------
 
 applyBoxTheme(storage.profile);
+analytics.visit();
 const arrivingChallenge = readChallengeFromAddress();
 if (arrivingChallenge) {
   // A returning player sees the offer over the home screen. A new player decides first, then gets a first game.

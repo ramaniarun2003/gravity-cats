@@ -66,6 +66,10 @@ export class StorageManager {
     this.#writeJSON('daily-results', results);
   }
 
+  /** The analytics tally: how many games were started and finished here, and on which days. It stays in this browser. */
+  get analyticsTally() { return this.#readJSON('tally', {}); }
+  set analyticsTally(tally) { this.#writeJSON('tally', tally); }
+
   /**
    * Remembers that a finished game has been counted, so reloading the page can't count it twice.
    * @returns {boolean} true the first time a game is seen

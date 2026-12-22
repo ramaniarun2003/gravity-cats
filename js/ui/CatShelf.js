@@ -22,6 +22,7 @@ export class CatShelf {
 function createEntry(name, tier, found) {
   const entry = document.createElement('li');
   const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true'); // the name beside it says who it is
   canvas.width = canvas.height = SIZE;
   const ctx = canvas.getContext('2d');
   new CatPainter(ctx).draw({ tier, x: SIZE / 2, y: 88, radius: 60 });
