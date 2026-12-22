@@ -1,6 +1,9 @@
 import { BOX_SIZE, CAT_RADII, PHYSICS, TIME_STEP } from '../config.js';
 
-/** One round cat: its tier, position, speed and roll. */
+/**
+ * One round cat: its tier, position, speed and roll.
+ * Only + - * / and Math.sqrt are used here, because those give identical results everywhere.
+ */
 export class Cat {
   constructor({ id, tier, x, y, vx = 0, vy = 0, radius = CAT_RADII[tier], angle = 0, age = 0, merged = false }) {
     Object.assign(this, { id, tier, x, y, vx, vy, radius, angle, age, merged });
@@ -13,7 +16,7 @@ export class Cat {
   }
 
   get speed() {
-    return Math.hypot(this.vx, this.vy);
+    return Math.sqrt(this.vx * this.vx + this.vy * this.vy);
   }
 
   move(gravity) {
@@ -45,10 +48,8 @@ export class Cat {
     return speed;
   }
 
-  /** Cats always land on their feet. */
-  rightItself(dt) {
-    if (this.speed >= 25) return;
-    this.angle = Math.atan2(Math.sin(this.angle), Math.cos(this.angle)) * Math.exp(-dt * 9);
+  stop() {
+    this.vx = this.vy = 0;
   }
 
   toJSON() {

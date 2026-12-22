@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gravity Cats replay check</title>
+  <style>
+    body { margin: 24px; font: 16px/1.5 system-ui, sans-serif; }
+    li { margin: 4px 0; }
+  </style>
+</head>
+<body>
+  <h1>Replay check</h1>
+  <p>Replays recorded games on this device and compares the result, to the last digit, with the recording made in Node. Every line should say "same".</p>
+  <ul id="results"><li>Running…</li></ul>
+  <p id="verdict" role="status"></p>
+  <script type="module">
+    import { replay } from '../js/game/replay.js';
+
+    const summarise = (game) => ({
+      seed: game.seed,
+      moves: game.moves,
+      score: game.score,
+      cats: game.box.cats.map((cat) => [cat.tier, cat.x, cat.y]),
+      random: game.toJSON().random,
+    });
+
+    const list = document.querySelector('#results');
+    const verdict = document.querySelector('#verdict');
+    try {
+      const recordings = await (await fetch('../tests/recordings.json')).json();
+      list.replaceChildren();
+      let failures = 0;
+      for (const recording of recordings) {
+        const same = JSON.stringify(summarise(replay(recording))) === JSON.stringify(recording);
+        if (!same) failures++;
+        const line = document.createElement('li');
+        line.textContent = `Seed ${recording.seed}, ${recording.moves.length} moves: ${same ? 'same' : 'DIFFERENT'}`;
+        list.append(line);
+      }
+      verdict.textContent = failures ? `FAILED: ${failures} of ${recordings.length} games differ on this device.` : `PASSED: all ${recordings.length} games match.`;
+    } catch (error) {
+      verdict.textContent = `Could not run: ${error.message}`;
+    }
+  </script>
+</body>
+</html>

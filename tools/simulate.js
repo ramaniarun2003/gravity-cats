@@ -1,44 +1,38 @@
 // Plays games with two bots to show how much skill matters.
+// The random bot places and tips at random. The look-ahead bot tries moves on a copy first.
 // Usage: npm run simulate -- [games]
+import { seededRandom } from '../js/core/Random.js';
 import { Game } from '../js/game/Game.js';
-import { seededRandom } from './random.js';
+import { bots } from './bots.js';
 
-const MAX_TIPS = 1200;
+const MAX_TURNS = 3000;
 
-function playTurn(game, direction) {
-  game.tip(direction);
-  while (game.isTumbling) game.step();
+function playGame(chooseMove, seed) {
+  const random = seededRandom(seed * 7919);
+  const game = new Game({ seed });
+  let turns = 0;
+  while (!game.isOver && turns < MAX_TURNS) {
+    game.play(chooseMove(game, random));
+    turns++;
+  }
+  return { turns, score: game.score, biggest: game.highestTier, combo: game.bestCombo };
 }
 
-const otherDirections = (game) => [0, 1, 2, 3].filter((direction) => direction !== game.box.direction);
-
-const bots = {
-  random: (game, random) => otherDirections(game)[Math.floor(random() * 3)],
-  // Tries each tip on a copy and keeps the one that leaves the fewest cats.
-  lookAhead: (game, random) => {
-    let best = { value: -Infinity };
-    for (const direction of otherDirections(game)) {
-      const copy = new Game({ random });
-      copy.load(structuredClone(game.toJSON()));
-      playTurn(copy, direction);
-      const value = -copy.box.cats.length * 10 + (copy.score - game.score) * 0.1;
-      if (value > best.value) best = { value, direction };
-    }
-    return best.direction;
-  },
-};
-
-function playGame(chooseTip, seed) {
-  const random = seededRandom(seed);
-  const game = new Game({ random });
-  let tips = 0;
-  while (!game.isOver && tips++ < MAX_TIPS) playTurn(game, chooseTip(game, random));
-  return { tips, score: game.score };
-}
-
-const median = (values) => values.sort((a, b) => a - b)[values.length >> 1];
+const median = (values) => [...values].sort((a, b) => a - b)[values.length >> 1];
 const games = Number(process.argv[2]) || 10;
+
+const rows = {};
 for (const [name, bot] of Object.entries(bots)) {
+  const started = performance.now();
   const results = Array.from({ length: games }, (_, seed) => playGame(bot, seed + 1));
-  console.log(`${name}: median score ${median(results.map((r) => r.score))}, median tips ${median(results.map((r) => r.tips))}`);
+  rows[name] = {
+    games,
+    'median score': median(results.map((r) => r.score)),
+    'median turns': median(results.map((r) => r.turns)),
+    'median biggest cat': median(results.map((r) => r.biggest)),
+    'best combo': Math.max(...results.map((r) => r.combo)),
+    'seconds per game': Number(((performance.now() - started) / 1000 / games).toFixed(1)),
+  };
 }
+console.table(rows);
+console.log(`Look-ahead scores ${(rows.lookAhead['median score'] / rows.random['median score']).toFixed(1)}x the random bot.`);

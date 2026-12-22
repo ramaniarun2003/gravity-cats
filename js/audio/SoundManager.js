@@ -14,12 +14,13 @@ export class SoundManager {
     } catch { /* no audio on this device */ }
   }
 
+  place() { this.#tone({ from: 520, to: 660, length: 0.07, volume: 0.08, type: 'sine' }); }
   tip() { this.#tone({ from: 170, to: 90, length: 0.14, volume: 0.12, type: 'sine' }); }
   gameOver() { this.#tone({ from: 400, to: 120, length: 0.7, volume: 0.12 }); }
 
   /** Bigger cats have deeper voices. */
-  mew(tier) {
-    const pitch = 900 * 0.86 ** tier;
+  mew(tier, combo = 1) {
+    const pitch = 900 * 0.86 ** tier * (1 + 0.06 * Math.min(combo - 1, 6)); // combos climb in pitch
     this.#tone({ from: pitch * 0.8, to: pitch * 1.25, length: 0.11, volume: 0.12 });
     this.#tone({ from: pitch * 1.25, to: pitch * 0.7, length: 0.2, volume: 0.1, delay: 0.09 });
   }

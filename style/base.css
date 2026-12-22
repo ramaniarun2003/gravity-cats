@@ -64,8 +64,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     gap: 14px 48px;
     min-height: 100vh;
   }
-  .play-area { grid-row: 1 / 4; }
-  .masthead, .controls, .shelf { width: 100%; }
+  .play-area { grid-row: 1 / 5; }
+  .masthead, .turn, .controls, .shelf { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

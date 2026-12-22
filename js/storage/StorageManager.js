@@ -1,9 +1,13 @@
 const PREFIX = 'gcats-';
+const DEFAULT_LEVEL = 'beginner';
 
 /** Saves progress in this browser. Everything still works when storage is blocked. */
 export class StorageManager {
-  get bestScore() { return Number(this.#read('best')) || 0; }
-  set bestScore(score) { this.#write('best', score); }
+  /** The best score from before cats were placed by hand. Kept, but no longer beaten. */
+  get classicBest() { return Number(this.#read('best')) || 0; }
+
+  bestScore(level = DEFAULT_LEVEL) { return Number(this.#read(`best-${level}`)) || 0; }
+  setBestScore(score, level = DEFAULT_LEVEL) { this.#write(`best-${level}`, score); }
 
   get highestTierFound() { return Number(this.#read('found')) || 0; }
   set highestTierFound(tier) { this.#write('found', tier); }

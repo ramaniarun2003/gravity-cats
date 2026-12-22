@@ -17,8 +17,28 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The coming cats and the hint for this turn. */
+.turn {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 14px;
+  width: min(100%, 560px);
+}
+.queue { display: flex; align-items: end; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.queue li { display: grid; justify-items: center; font-size: 13px; line-height: 1.2; }
+.queue li[hidden] { display: none; }
+.queue b { font-weight: 800; }
+.queue canvas { width: 54px; height: 54px; }
+.queue li + li canvas { width: 38px; height: 38px; }
+.queue li + li { opacity: 0.85; }
+/* A fixed height, so a longer hint can't push the box down the page mid-game. */
+.status { display: flex; align-items: center; height: 4.35em; margin: 0; overflow: hidden; }
+
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .controls p { flex: 1 1 100%; max-width: 46ch; margin: 0; text-align: center; }
+.controls .keys { font-size: 14px; opacity: 0.85; }
+@media (hover: none) { .controls .keys { display: none; } }
 
 .shelf {
   display: grid;
@@ -36,4 +56,10 @@
 @media (min-width: 860px) {
   .controls { justify-content: start; }
   .controls p { text-align: left; }
+}
+
+/* On a phone the title gets its own row, so growing scores can't wrap and push the box down. */
+@media (max-width: 859px) {
+  .masthead h1 { flex: 1 1 100%; font-size: 30px; }
+  .masthead { gap: 4px 20px; }
 }

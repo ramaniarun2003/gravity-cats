@@ -16,8 +16,17 @@
       <dl class="scores">
         <div><dt>Score</dt><dd id="score">0</dd></div>
         <div><dt>Best</dt><dd id="best">0</dd></div>
+        <div id="classic" hidden><dt>Classic best</dt><dd id="classic-best">0</dd></div>
       </dl>
     </header>
+
+    <section class="turn" aria-label="This turn">
+      <ol class="queue" aria-label="Coming cats">
+        <li><canvas aria-hidden="true"></canvas><b>Next</b> <span></span></li>
+        <li><canvas aria-hidden="true"></canvas><b>Then</b> <span></span></li>
+      </ol>
+      <p class="status" id="status" role="status"></p>
+    </section>
 
     <!-- data-direction values match Direction.js -->
     <div class="play-area">
@@ -38,7 +47,8 @@
     </div>
 
     <div class="controls">
-      <p>Swipe, use arrow keys or tap a flap to tip the box. Matching cats that touch become a bigger cat. Every tip lets one more cat in.</p>
+      <p>Tap a gap to place the next cat, then swipe or tap a flap to tip the box. Matching cats that touch become a bigger cat, and several merges in one tip multiply the score.</p>
+      <p class="keys">Keyboard: arrows aim, Enter places, arrows tip. Shift for small steps, Escape to pick the cat back up, U to undo.</p>
       <button class="button" id="undo" data-command="undo">Undo (3)</button>
       <button class="button" id="sound" data-command="toggleSound" aria-pressed="true">Sound on</button>
       <button class="button" data-command="restart">New game</button>
