@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gravity Cats</title>
+  <meta name="description" content="Tip the box, tumble the cats and merge matching ones into bigger cats.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Titan+One&display=swap">
+  <link rel="stylesheet" href="style/main.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main class="layout">
+    <header class="masthead">
+      <h1>Gravity Cats</h1>
+      <dl class="scores">
+        <div><dt>Score</dt><dd id="score">0</dd></div>
+        <div><dt>Best</dt><dd id="best">0</dd></div>
+      </dl>
+    </header>
+
+    <!-- data-direction values match Direction.js -->
+    <div class="play-area">
+      <button class="flap flap-up" data-direction="2" aria-label="Tip up"><svg viewBox="0 0 24 24"><path d="M12 5 21 18H3z"/></svg></button>
+      <button class="flap flap-left" data-direction="3" aria-label="Tip left"><svg viewBox="0 0 24 24"><path d="M5 12 18 3v18z"/></svg></button>
+      <div class="box"></div>
+      <canvas id="board" role="img" aria-label="Cardboard box full of cats"></canvas>
+      <button class="flap flap-right" data-direction="1" aria-label="Tip right"><svg viewBox="0 0 24 24"><path d="M19 12 6 3v18z"/></svg></button>
+      <button class="flap flap-down" data-direction="0" aria-label="Tip down"><svg viewBox="0 0 24 24"><path d="M12 19 3 6h18z"/></svg></button>
+      <section class="game-over" id="game-over" hidden>
+        <h2>The box is full</h2>
+        <p id="result"></p>
+        <div class="actions">
+          <button class="button button-primary" data-command="restart">Play again</button>
+          <button class="button" id="copy" data-command="copyResult">Copy result</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="controls">
+      <p>Swipe, use arrow keys or tap a flap to tip the box. Matching cats that touch become a bigger cat. Every tip lets one more cat in.</p>
+      <button class="button" id="undo" data-command="undo">Undo (3)</button>
+      <button class="button" id="sound" data-command="toggleSound" aria-pressed="true">Sound on</button>
+      <button class="button" data-command="restart">New game</button>
+    </div>
+
+    <ul class="shelf" id="shelf" aria-label="Cats discovered"></ul>
+  </main>
+</body>
+</html>

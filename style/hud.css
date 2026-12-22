@@ -1,0 +1,39 @@
+/* Title, scores, buttons and the cat collection. */
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 20px;
+  width: min(100%, 560px);
+}
+.masthead h1 { font-size: clamp(32px, 7vw, 46px); }
+
+.scores { display: flex; gap: 18px; margin: 0; }
+.scores dt { font-size: 14px; }
+.scores dd {
+  margin: 0;
+  font: 400 26px/1.05 var(--display-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.controls p { flex: 1 1 100%; max-width: 46ch; margin: 0; text-align: center; }
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 560px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  text-align: center;
+}
+.shelf canvas { display: block; width: 52px; height: 52px; margin: auto; }
+
+@media (min-width: 860px) {
+  .controls { justify-content: start; }
+  .controls p { text-align: left; }
+}
