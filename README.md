@@ -1,5 +1,7 @@
 # Gravity Cats
 
+**[Play it here](https://ramaniarun2003.github.io/gravity-cats/)**
+
 Tip a cardboard box, let the cats tumble, and merge matching ones into bigger cats. The game ends when no new cat fits.
 
 Plain JavaScript modules, with no dependencies and no build step.
