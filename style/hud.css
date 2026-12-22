@@ -25,6 +25,7 @@
   gap: 4px 14px;
   width: min(100%, 560px);
 }
+.mode { grid-column: 1 / -1; margin: 0; font-size: 14px; font-weight: 800; min-height: 1.45em; }
 .queue { display: flex; align-items: end; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .queue li { display: grid; justify-items: center; width: 58px; font-size: 13px; line-height: 1.2; white-space: nowrap; }
 .queue li[hidden] { display: none; }
@@ -59,6 +60,9 @@
 
 .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .controls p { flex: 1 1 100%; max-width: 46ch; margin: 0; text-align: center; }
+.how { flex: 1 1 100%; font-size: 14px; }
+.how summary { min-height: 44px; padding: 10px 0; font-weight: 800; cursor: pointer; }
+.how p { margin: 0 0 8px; max-width: none; text-align: left; }
 .controls .keys { font-size: 14px; opacity: 0.85; }
 @media (hover: none) { .controls .keys { display: none; } }
 

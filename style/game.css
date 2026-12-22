@@ -15,7 +15,7 @@
 .box {
   position: absolute;
   inset: var(--flap);
-  background: var(--cardboard);
+  background: var(--cardboard) var(--box-pattern, none) center / var(--box-pattern-size, auto);
   cursor: crosshair;
   box-shadow: inset 0 0 0 5px #0000001f, inset 0 14px 34px #5a30104d;
 }
@@ -54,6 +54,10 @@
 .flap.will-tape::before { opacity: 0.45; animation: tape-warning 0.9s ease-in-out infinite alternate; }
 @keyframes tape-warning { to { opacity: 0.15; } }
 
+/* The flap the tutorial suggests: it glows, and the coach text names it too. */
+.flap.is-suggested { background: var(--accent); animation: suggested 0.7s ease-in-out infinite alternate; }
+@keyframes suggested { to { filter: brightness(1.25); } }
+
 .flap-up, .flap-down { left: var(--flap); width: var(--size); height: var(--flap); }
 .flap-left, .flap-right { top: var(--flap); width: var(--flap); height: var(--size); }
 .flap-up { top: 0; clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
@@ -61,7 +65,7 @@
 .flap-left { left: 0; clip-path: polygon(0 6%, 100% 0, 100% 100%, 0 94%); }
 .flap-right { right: 0; clip-path: polygon(0 0, 100% 6%, 100% 94%, 0 100%); }
 
-.game-over, .explainer {
+.explainer {
   position: absolute;
   z-index: 2;
   inset: var(--flap);
@@ -73,14 +77,10 @@
   background: #33201ae6;
   text-align: center;
 }
-.game-over[hidden], .explainer[hidden] { display: none; }
-.game-over h2 { font-size: 32px; }
-.game-over p, .explainer p { margin: 0; }
-.game-over .unlocked { color: var(--accent); font-weight: 800; }
+.explainer[hidden] { display: none; }
+.explainer p { margin: 0; }
 .explainer { z-index: 3; }
 .explainer h2 { font-size: 26px; }
 .explainer p { max-width: 30ch; }
 .explainer canvas { width: 80px; height: 80px; }
 .explainer canvas[hidden] { display: none; }
-.game-over .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.game-over .button:not(.button-primary) { background: #ffffff2e; }

@@ -1,10 +1,12 @@
 import { BOX_SIZE } from '../config.js';
+import { DIRECTION_VECTORS } from '../core/Direction.js';
 import { Mood } from './CatPainter.js';
 import { PiecePainter } from './PiecePainter.js';
 
 const MARGIN = 8; // world units around the box so ears can poke out; matches --margin in main.css
 const MAX_PIXEL_RATIO = 3;
 const FULL_TURN = 2 * Math.PI;
+const SQUASH = { landingSpeed: 110, amount: 0.2, time: 0.24 }; // a cat that stops this fast flattens, then springs back
 const GHOST = {
   fits: { ring: '#ffffff', alpha: 0.6, dash: [2.2, 1.8] },
   blocked: { ring: '#ff5a4d', alpha: 0.3, dash: [2.2, 1.8] },
@@ -21,7 +23,7 @@ export class Renderer {
   #effects;
   #painter;
   #reducedMotion;
-  #looks = new Map(); // cat id -> { since, angle, lastAngle }
+  #looks = new Map(); // cat id -> { since, angle, lastAngle, lastSpeed, landed }
   #lastTime = 0;
   #firstFrame = true;
 
@@ -42,8 +44,9 @@ export class Renderer {
   /**
    * @param ghost {{piece, x, y, fits, placed} | null} the cat or hairball being aimed or waiting for the tip
    * @param gaps {{x, y}[]} free spots to point out after a tap that found no room
+   * @param target {{x, y} | null} a gap the tutorial is suggesting
    */
-  draw(box, time, ghost = null, gaps = []) {
+  draw(box, time, ghost = null, gaps = [], target = null) {
     const dt = Math.max(0, time - this.#lastTime);
     this.#lastTime = time;
     this.#prepareCanvas();
@@ -52,14 +55,18 @@ export class Renderer {
       const look = this.#lookOf(cat, time, dt);
       const seenFor = time - look.since;
       const popIn = cat.merged ? Math.min(1, 0.3 + seenFor * 6) : 1;
-      this.#painter.draw(cat, {
+      const squash = this.#squashOf(look, time);
+      const draw = () => this.#painter.draw(cat, {
         x: cat.x, y: cat.y, angle: look.angle,
         radius: cat.radius * popIn,
         mood: moodOf(cat, time, seenFor),
       });
+      if (squash) this.#squashed(cat, box.direction, squash, draw);
+      else draw();
     }
     this.#forgetMissing(box);
     this.#gaps(gaps);
+    if (target && !ghost?.placed) this.#target(target, box.radiusOf(ghost?.piece.tier ?? 0), time);
     if (ghost) this.#ghost(ghost, box.radiusOf(ghost.piece.tier), time);
     this.#effects.draw(this.#ctx);
     this.#firstFrame = false;
@@ -69,13 +76,54 @@ export class Renderer {
   #lookOf(cat, time, dt) {
     let look = this.#looks.get(cat.id);
     if (!look) {
-      look = { since: this.#firstFrame ? -Infinity : time, angle: 0, lastAngle: cat.angle };
+      look = { since: this.#firstFrame ? -Infinity : time, angle: 0, lastAngle: cat.angle, lastSpeed: 0, landed: -Infinity };
       this.#looks.set(cat.id, look);
     }
+    if (look.lastSpeed > SQUASH.landingSpeed && cat.speed < look.lastSpeed * 0.5) look.landed = time;
+    look.lastSpeed = cat.speed;
     look.angle += cat.angle - look.lastAngle;
     look.lastAngle = cat.angle;
     if (cat.speed < 25 && !cat.isHairball) look.angle = Math.atan2(Math.sin(look.angle), Math.cos(look.angle)) * Math.exp(-dt * 9);
     return look;
+  }
+
+  /** How flattened a cat is right now, from 0 to SQUASH.amount: most just after landing, with one small bounce back. */
+  #squashOf(look, time) {
+    if (this.#reducedMotion) return 0;
+    const progress = (time - look.landed) / SQUASH.time;
+    if (progress < 0 || progress >= 1) return 0;
+    return SQUASH.amount * (1 - progress) * Math.cos(progress * Math.PI * 1.5);
+  }
+
+  /** Draws a cat flattened against whichever side the box is tipped towards, and wider to match. */
+  #squashed(cat, direction, squash, draw) {
+    const ctx = this.#ctx;
+    const gravity = DIRECTION_VECTORS[direction];
+    const along = 1 - squash;
+    const across = 1 + squash;
+    // Scale about the point where the cat touches what it landed on, so it doesn't sink into it.
+    const footX = cat.x + gravity.x * cat.radius;
+    const footY = cat.y + gravity.y * cat.radius;
+    ctx.save();
+    ctx.translate(footX, footY);
+    ctx.scale(gravity.x ? along : across, gravity.y ? along : across);
+    ctx.translate(-footX, -footY);
+    draw();
+    ctx.restore();
+  }
+
+  #target({ x, y }, radius, time) {
+    const ctx = this.#ctx;
+    const pulse = this.#reducedMotion ? 0 : Math.sin(time * 5) * 1.2;
+    ctx.save();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#ffd34d';
+    ctx.fillStyle = '#ffd34d33';
+    ctx.beginPath();
+    ctx.arc(x, y, radius + pulse, 0, FULL_TURN);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
   #forgetMissing(box) {

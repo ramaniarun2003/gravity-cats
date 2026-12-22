@@ -13,7 +13,7 @@ export function pieceName({ tier, grumpy }) {
   return grumpy ? `grumpy ${CAT_NAMES[tier]}` : CAT_NAMES[tier];
 }
 
-/** Everything on the page around the canvas: scores, coming cats, hints, buttons, tape and the game over panel. */
+/** Everything on the game screen around the canvas: scores, coming cats, hints, buttons and tape. */
 export class Hud {
   #reducedMotion;
   #shelf;
@@ -35,31 +35,39 @@ export class Hud {
       notice: find('#notice'),
       undo: find('#undo'),
       sound: find('#sound'),
-      copy: find('#copy'),
-      gameOver: find('#game-over'),
-      result: find('#result'),
-      unlocked: find('#unlocked'),
+      mode: find('#mode'),
+      newGame: find('#new-game'),
+      showResults: find('#show-results'),
+      skipTutorial: find('#skip-tutorial'),
+      levels: find('#levels'),
+      levelSummary: find('#level-summary'),
       flaps: [...root.querySelectorAll('[data-direction]')],
     };
   }
 
-  /** @param unlockedNow names of levels unlocked during this game, for the game over panel */
-  update(game, { bestScore, classicBest, highestTierFound, soundOn, unlockedNow = [] }) {
-    const { score, best, classic, undo, sound, gameOver, result, unlocked } = this.#elements;
+  /**
+   * @param view {{
+   *   bestScore, classicBest, highestTierFound, soundOn, modeLabel: string,
+   *   canRestart: boolean, canUndo: boolean, canChooseLevel: boolean, tutorial: {active: boolean, flap: number | null}
+   * }}
+   */
+  update(game, { bestScore, classicBest, highestTierFound, soundOn, modeLabel, canRestart, canUndo, canChooseLevel, tutorial }) {
+    const { score, best, classic, undo, sound, mode, newGame, showResults, skipTutorial, levels, levelSummary } = this.#elements;
     score.textContent = game.score.toLocaleString();
     best.textContent = bestScore.toLocaleString();
-    classic.hidden = classicBest === 0;
+    classic.hidden = classicBest === 0 || !canChooseLevel;
     this.#elements.classicBest.textContent = classicBest.toLocaleString();
+    if (mode.textContent !== modeLabel) mode.textContent = modeLabel;
     undo.hidden = game.rules.undos === 0;
     undo.textContent = `Undo (${game.undosLeft})`;
-    undo.disabled = !game.canUndo;
+    undo.disabled = !canUndo;
     sound.textContent = soundOn ? 'Sound on' : 'Sound off';
     sound.setAttribute('aria-pressed', soundOn);
-    gameOver.hidden = !game.isOver;
-    result.textContent = `${game.score.toLocaleString()} points on ${game.rules.name}. Biggest cat: ${CAT_NAMES[game.highestTier]}.`;
-    unlocked.hidden = unlockedNow.length === 0;
-    unlocked.textContent = unlockedNow.length ? `${unlockedNow.join(' and ')} unlocked.` : '';
-    this.#showFlaps(game);
+    newGame.hidden = !canRestart;
+    showResults.hidden = !game.isOver;
+    skipTutorial.hidden = !tutorial.active;
+    levels.hidden = levelSummary.hidden = !canChooseLevel;
+    this.#showFlaps(game, tutorial.active ? tutorial.flap : null);
     this.#showQueue(game.queue);
     this.#shelf.update(highestTierFound);
   }
@@ -88,27 +96,19 @@ export class Hud {
     setTimeout(() => { style.transform = ''; }, 140);
   }
 
-  async copyResult(text) {
-    const { copy } = this.#elements;
-    try {
-      await navigator.clipboard.writeText(text);
-      copy.textContent = 'Copied';
-    } catch {
-      copy.textContent = 'Copy blocked';
-    }
-    setTimeout(() => { copy.textContent = 'Copy result'; }, 1500);
-  }
-
-  /** Marks which way the box leans, which flap is taped, and where the tape goes next. */
-  #showFlaps(game) {
+  /** Marks which way the box leans, which flap is taped, where the tape goes next, and the tutorial's suggestion. */
+  #showFlaps(game, suggested) {
     const { flaps, notice } = this.#elements;
     const { tape } = game;
+    const suggesting = suggested !== null && Boolean(game.placement);
     for (const flap of flaps) {
       const direction = Number(flap.dataset.direction);
       const taped = game.isTaped(direction);
-      flap.classList.toggle('is-down', direction === game.box.direction);
+      // While the tutorial points at a flap, only that one is lit, so there is no doubt which it means.
+      flap.classList.toggle('is-down', direction === game.box.direction && !suggesting);
       flap.classList.toggle('is-taped', taped);
       flap.classList.toggle('will-tape', tape?.next === direction);
+      flap.classList.toggle('is-suggested', suggesting && suggested === direction);
       flap.setAttribute('aria-disabled', taped);
       flap.setAttribute('aria-label', `Tip ${WAYS[direction]}${taped ? ' (taped shut)' : ''}`);
     }

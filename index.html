@@ -10,17 +10,30 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <main class="layout">
+  <section class="screen home" id="home" hidden>
+    <canvas class="hero" id="hero" aria-hidden="true"></canvas>
+    <h1 tabindex="-1">Gravity Cats</h1>
+    <p class="greeting" id="greeting"></p>
+    <nav class="menu" aria-label="Main menu">
+      <button class="menu-item" data-command="goPlay"><b>Play</b><span id="home-play"></span></button>
+      <button class="menu-item" data-command="goDaily"><b>Daily</b><span id="home-daily"></span></button>
+      <button class="menu-item" data-command="goProfile"><b>Profile</b><span id="home-profile"></span></button>
+    </nav>
+    <p class="fine-print">Your progress is saved in this browser only, not in an account. You can back it up or move it from Profile.</p>
+  </section>
+
+  <main class="layout" id="play" hidden>
     <header class="masthead">
-      <h1>Gravity Cats</h1>
+      <h1 tabindex="-1">Gravity Cats</h1>
       <dl class="scores">
         <div><dt>Score</dt><dd id="score">0</dd></div>
-        <div><dt>Best</dt><dd id="best">0</dd></div>
+        <div><dt id="best-label">Best</dt><dd id="best">0</dd></div>
         <div id="classic" hidden><dt>Classic best</dt><dd id="classic-best">0</dd></div>
       </dl>
     </header>
 
     <section class="turn" aria-label="This turn">
+      <p class="mode" id="mode"></p>
       <ol class="queue" aria-label="Coming cats">
         <li><canvas aria-hidden="true"></canvas><b>Next</b> <span></span></li>
         <li><canvas aria-hidden="true"></canvas><b>Then</b> <span></span></li>
@@ -37,15 +50,6 @@
       <canvas id="board" role="img" aria-label="Cardboard box full of cats"></canvas>
       <button class="flap flap-right" data-direction="1" aria-label="Tip right"><svg viewBox="0 0 24 24"><path d="M19 12 6 3v18z"/></svg></button>
       <button class="flap flap-down" data-direction="0" aria-label="Tip down"><svg viewBox="0 0 24 24"><path d="M12 19 3 6h18z"/></svg></button>
-      <section class="game-over" id="game-over" hidden>
-        <h2>The box is full</h2>
-        <p id="result"></p>
-        <p class="unlocked" id="unlocked" hidden></p>
-        <div class="actions">
-          <button class="button button-primary" data-command="restart">Play again</button>
-          <button class="button" id="copy" data-command="copyResult">Copy result</button>
-        </div>
-      </section>
       <section class="explainer" id="explainer" aria-live="polite" hidden>
         <canvas aria-hidden="true"></canvas>
         <h2></h2>
@@ -55,16 +59,92 @@
     </div>
 
     <div class="controls">
-      <p>Tap a gap to place the next cat, then swipe or tap a flap to tip the box. Matching cats that touch become a bigger cat, and several merges in one tip multiply the score.</p>
-      <p class="keys">Keyboard: arrows aim, Enter places, arrows tip. Shift for small steps, Escape to pick the cat back up, U to undo.</p>
+      <button class="button" id="skip-tutorial" data-command="skipTutorial" hidden>Skip tutorial</button>
+      <button class="button button-primary" id="show-results" data-command="showResults" hidden>See result</button>
       <div class="levels" id="levels" role="group" aria-label="Level"></div>
       <p class="level-summary" id="level-summary" role="status"></p>
       <button class="button" id="undo" data-command="undo">Undo (3)</button>
       <button class="button" id="sound" data-command="toggleSound" aria-pressed="true">Sound on</button>
-      <button class="button" data-command="restart">New game</button>
+      <button class="button" id="new-game" data-command="restart">New game</button>
+      <button class="button" data-command="goHome">Home</button>
+      <details class="how">
+        <summary>How to play</summary>
+        <p>Tap a gap to place the next cat, then swipe or tap a flap to tip the box. Matching cats that touch become a bigger cat, and several merges in one tip multiply the score.</p>
+        <p class="keys">Keyboard: arrows aim, Enter places, arrows tip. Shift for small steps, Escape to pick the cat back up, U to undo.</p>
+      </details>
     </div>
 
     <ul class="shelf" id="shelf" aria-label="Cats discovered"></ul>
   </main>
+
+  <section class="screen profile" id="profile" hidden>
+    <header class="screen-head">
+      <button class="button" data-command="goHome">Home</button>
+      <h1 tabindex="-1">Profile</h1>
+    </header>
+    <p class="fine-print">Everything here is saved in this browser only. Nothing is sent anywhere, and clearing your browser data clears it. Use the backup code below to keep a copy or move to another device.</p>
+
+    <section class="card" aria-labelledby="you-heading">
+      <h2 id="you-heading">You</h2>
+      <div class="editor" id="profile-editor"></div>
+    </section>
+
+    <section class="card" aria-labelledby="stats-heading">
+      <h2 id="stats-heading">Stats</h2>
+      <dl class="stats" id="stats"></dl>
+    </section>
+
+    <section class="card" aria-labelledby="streak-heading">
+      <h2 id="streak-heading">Daily streak</h2>
+      <p id="streak-line"></p>
+      <div class="calendar" id="calendar"></div>
+    </section>
+
+    <section class="card" aria-labelledby="achievements-heading">
+      <h2 id="achievements-heading">Achievements <small id="achievement-count"></small></h2>
+      <ul class="achievements" id="achievements"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="backup-heading">
+      <h2 id="backup-heading">Backup</h2>
+      <label for="backup-code">Your backup code. It holds scores, unlocks, streak and profile, but not games in progress.</label>
+      <textarea id="backup-code" rows="3" readonly spellcheck="false"></textarea>
+      <button class="button" id="copy-backup" type="button">Copy backup code</button>
+      <label for="restore-code">Restore from a backup code. This replaces the progress in this browser.</label>
+      <textarea id="restore-code" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <button class="button" id="restore" type="button">Restore</button>
+      <p class="fine-print" id="backup-note" role="status"></p>
+    </section>
+  </section>
+
+  <dialog class="sheet" id="results" aria-labelledby="results-title">
+    <h2 id="results-title"></h2>
+    <p class="results-summary"></p>
+    <p class="results-versus" hidden></p>
+    <p class="results-daily" hidden></p>
+    <ul class="results-earned" hidden></ul>
+    <div class="actions">
+      <button class="button button-primary" data-command="restart"></button>
+      <button class="button" data-command="challenge">Challenge a friend</button>
+      <button class="button" data-command="share">Copy result</button>
+      <button class="button" data-command="closeResults">Look at the box</button>
+      <button class="button" data-command="goHome">Home</button>
+    </div>
+    <p class="fine-print results-note" role="status"></p>
+    <section class="results-setup" aria-labelledby="setup-title" hidden>
+      <h3 id="setup-title">Make it yours</h3>
+      <p class="fine-print">All optional. A nickname is shown to friends you challenge. It is saved in this browser only.</p>
+      <div class="editor results-editor"></div>
+    </section>
+  </dialog>
+
+  <dialog class="sheet" id="challenge-intro" aria-labelledby="challenge-title">
+    <h2 id="challenge-title">A challenge</h2>
+    <p id="challenge-text"></p>
+    <div class="actions">
+      <button class="button button-primary" data-command="acceptChallenge">Play this board</button>
+      <button class="button" data-command="declineChallenge">Not now</button>
+    </div>
+  </dialog>
 </body>
 </html>

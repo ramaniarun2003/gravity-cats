@@ -1,8 +1,6 @@
 import { DIFFICULTIES, isUnlocked, unlockHint } from '../config/difficulties.js';
 import { Emitter } from '../core/Emitter.js';
-
-const SVG = 'http://www.w3.org/2000/svg';
-const PADLOCK = 'M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zm2.2 0h5.6V7a2.8 2.8 0 0 0-5.6 0z';
+import { icon } from './icons.js';
 
 /**
  * The row of level buttons. Locked levels show a padlock and say how to unlock them.
@@ -20,7 +18,7 @@ export class LevelPicker extends Emitter {
       const button = document.createElement('button');
       button.className = 'level';
       button.type = 'button';
-      button.append(padlock(), level.name);
+      button.append(icon('padlock'), level.name);
       button.addEventListener('click', () => this.#choose(level, button));
       root.append(button);
       this.#buttons.set(level, button);
@@ -51,15 +49,4 @@ export class LevelPicker extends Emitter {
     }
     this.emit('choose', level.id);
   }
-}
-
-function padlock() {
-  const icon = document.createElementNS(SVG, 'svg');
-  icon.setAttribute('viewBox', '0 0 24 24');
-  icon.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(SVG, 'path');
-  path.setAttribute('d', PADLOCK);
-  path.setAttribute('fill-rule', 'evenodd');
-  icon.append(path);
-  return icon;
 }

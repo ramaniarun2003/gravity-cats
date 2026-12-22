@@ -43,6 +43,12 @@ export class Game extends Emitter {
     return this.box.radiusOf(this.nextPiece.tier);
   }
 
+  /** What achievements are judged on. */
+  get summary() {
+    const { level, score, highestTier, bestCombo, hairballsCleared, grumpyTurned, isOver } = this;
+    return { level, score, highestTier, bestCombo, hairballsCleared, grumpyTurned, isOver, undosAllowed: this.rules.undos, undosUsed: this.rules.undos - this.undosLeft };
+  }
+
   get canPlace() {
     return !this.isOver && !this.isTumbling;
   }
@@ -197,6 +203,7 @@ export class Game extends Emitter {
     this.combo = 0;
     this.bestCombo = 0;
     this.hairballsCleared = 0;
+    this.grumpyTurned = 0;
     this.highestTier = Math.max(...STARTING_CATS.map((cat) => cat.tier));
     this.history = [];
     this.undosLeft = this.rules.undos;
@@ -233,6 +240,7 @@ export class Game extends Emitter {
       highestTier: this.highestTier,
       bestCombo: this.bestCombo,
       hairballsCleared: this.hairballsCleared,
+      grumpyTurned: this.grumpyTurned,
       queue: this.queue.map((piece) => ({ ...piece })),
       tape: this.tape && { ...this.tape },
       turns: this.turns,
@@ -241,12 +249,13 @@ export class Game extends Emitter {
     };
   }
 
-  #restore({ box, score, highestTier, bestCombo = 0, hairballsCleared = 0, queue, tape = null, turns = 0, random, moveCount }) {
+  #restore({ box, score, highestTier, bestCombo = 0, hairballsCleared = 0, grumpyTurned = 0, queue, tape = null, turns = 0, random, moveCount }) {
     this.box = this.#newBox(box);
     this.score = score;
     this.highestTier = highestTier;
     this.bestCombo = bestCombo;
     this.hairballsCleared = hairballsCleared;
+    this.grumpyTurned = grumpyTurned;
     if (!queue) return; // a snapshot from before cats were placed by hand: keep the coming cats
     this.queue = queue.map((piece) => (typeof piece === 'number' ? { tier: piece, grumpy: 0 } : { ...piece }));
     this.tape = tape && { ...tape };
@@ -283,7 +292,10 @@ export class Game extends Emitter {
   #endTurn() {
     this.isTumbling = false;
     this.box.settle();
-    for (const spot of this.box.countDownGrumpy()) this.emit('hairball', spot);
+    for (const spot of this.box.countDownGrumpy()) {
+      this.grumpyTurned++;
+      this.emit('hairball', spot);
+    }
     this.#moveTape();
     this.isOver = !this.box.hasRoom(this.nextRadius);
     this.emit('newPiece', this.queue.at(-1));

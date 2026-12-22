@@ -15,12 +15,15 @@ const CLICK_GUARD = 400; // ms after a swipe in which a flap click is ignored
  * main.js decides whether an arrow key moves the aim or tips the box.
  *
  * Events: arrow({direction, fine, repeat}), confirm, cancel, aim({x, y}), aimEnd, place({x, y}),
- *         tip(direction), undo, restart, toggleSound, copyResult
+ *         tip(direction), undo, plus one event per data-command button, named by its value.
+ *
+ * Game keys only work while "active" is true, so they do nothing on the home and profile screens.
  */
 export class InputManager extends Emitter {
   #box;
   #press = null;
   #lastSwipe = -Infinity;
+  active = true;
 
   constructor(root = document) {
     super();
@@ -33,14 +36,17 @@ export class InputManager extends Emitter {
         if (performance.now() - this.#lastSwipe > CLICK_GUARD) this.emit('tip', Number(flap.dataset.direction));
       });
     }
-    for (const button of root.querySelectorAll('[data-command]')) {
-      button.addEventListener('click', () => this.emit(button.dataset.command));
-    }
+    // One listener for every command button, including ones added to the page later.
+    root.addEventListener('click', (event) => {
+      const button = event.target.closest?.('[data-command]');
+      if (button && !button.disabled) this.emit(button.dataset.command, button);
+    });
   }
 
   #listenToKeys() {
     addEventListener('keydown', (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!this.active || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.target.closest?.('dialog, input, textarea, select')) return; // typing, or a dialog is open
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
       const direction = ARROWS[key];
       if (direction !== undefined) {
@@ -59,6 +65,7 @@ export class InputManager extends Emitter {
   /** A tap in the box places the cat, a longer drag anywhere tips the box, and a mouse aims by hovering. */
   #listenToPointer(area) {
     area.addEventListener('pointerdown', (event) => {
+      if (!this.active) return;
       const point = this.#toBox(event);
       this.#press = { x: event.clientX, y: event.clientY, inBox: point !== null };
       if (point) this.emit('aim', point);
@@ -66,7 +73,7 @@ export class InputManager extends Emitter {
     addEventListener('pointermove', (event) => {
       const point = this.#toBox(event);
       if (!this.#press) {
-        if (event.pointerType === 'mouse') this.emit(point ? 'aim' : 'aimEnd', point);
+        if (this.active && event.pointerType === 'mouse') this.emit(point ? 'aim' : 'aimEnd', point);
         return;
       }
       const dx = event.clientX - this.#press.x;
